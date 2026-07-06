@@ -174,6 +174,18 @@ def get_sellers(product_id):
     return sellers
 
 
+def get_quantity():
+    quantity = 0
+
+    while quantity <= 0:
+        quantity = int(input("\nEnter quantity: "))
+
+        if quantity <= 0:
+            print("Quantity not selected")
+
+    return quantity
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -214,6 +226,9 @@ if __name__ == "__main__":
                 "Available Sellers",
                 "seller"
             )
+            quantity = get_quantity()
+
+            print(f"\nQuantity selected: {quantity}")
 
             print(f"\nSelected seller ID: {selected_seller}")
 
