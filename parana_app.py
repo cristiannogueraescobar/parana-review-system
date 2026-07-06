@@ -9,7 +9,29 @@ def get_connection():
     return connection
 
 
-if __name__ == "__main__":
+def validate_shopper(shopper_id):
     connection = get_connection()
-    print("Database connection successful!")
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT shopper_first_name FROM shoppers WHERE shopper_id = ?",
+        (shopper_id,)
+    )
+
+    shopper = cursor.fetchone()
+
     connection.close()
+
+    return shopper
+
+
+if __name__ == "__main__":
+
+    shopper_id = input("Enter shopper ID: ")
+
+    shopper = validate_shopper(shopper_id)
+
+    if shopper:
+        print(f"\nWelcome {shopper[0]}!")
+    else:
+        print("\nShopper not found.")
