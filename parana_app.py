@@ -48,6 +48,26 @@ def get_current_basket(shopper_id):
     return None
 
 
+def display_options(all_options, title, option_type):
+    option_list = []
+
+    print(f"\n{title}\n")
+
+    for index, option in enumerate(all_options, start=1):
+        print(f"{index}. {option[1]}")
+        option_list.append(option[0])
+
+    selected_option = 0
+
+    while selected_option < 1 or selected_option > len(option_list):
+        selected_option = int(
+            input(
+                f"\nEnter the number of the {option_type} you want to choose: ")
+        )
+
+    return option_list[selected_option - 1]
+
+
 def display_menu():
     print("\n===== Paraná Shopping System =====")
     print("1. Display Order History")
