@@ -154,6 +154,26 @@ def get_products(category_id):
     return products
 
 
+def get_sellers(product_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            ps.seller_id,
+            s.seller_name || ' (£' || printf('%.2f', ps.price) || ')'
+        FROM product_sellers ps
+        JOIN sellers s ON ps.seller_id = s.seller_id
+        WHERE ps.product_id = ?
+        ORDER BY s.seller_name
+    """, (product_id,))
+
+    sellers = cursor.fetchall()
+    connection.close()
+
+    return sellers
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -187,7 +207,15 @@ if __name__ == "__main__":
                 "product"
             )
 
-            print(f"\nSelected product ID: {selected_product}")
+            sellers = get_sellers(selected_product)
+
+            selected_seller = display_options(
+                sellers,
+                "Available Sellers",
+                "seller"
+            )
+
+            print(f"\nSelected seller ID: {selected_seller}")
 
         elif choice == "0":
             print("\nGoodbye!")
