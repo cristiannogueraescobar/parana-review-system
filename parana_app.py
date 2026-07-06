@@ -226,6 +226,51 @@ def add_item_to_basket(basket_id, product_id, seller_id, quantity):
     connection.close()
 
 
+def view_basket(basket_id):
+    if basket_id is None:
+        print("\nYour basket is empty")
+        return
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            p.product_description,
+            s.seller_name,
+            bc.quantity,
+            bc.price,
+            bc.quantity * bc.price
+        FROM basket_contents bc
+        JOIN products p ON bc.product_id = p.product_id
+        JOIN sellers s ON bc.seller_id = s.seller_id
+        WHERE bc.basket_id = ?
+    """, (basket_id,))
+
+    items = cursor.fetchall()
+    connection.close()
+
+    if not items:
+        print("\nYour basket is empty")
+        return
+
+    total = 0
+
+    print("\n===== Your Basket =====")
+
+    for index, item in enumerate(items, start=1):
+        print(f"\nBasket Item No: {index}")
+        print(f"Product: {item[0]}")
+        print(f"Seller: {item[1]}")
+        print(f"Quantity: {item[2]}")
+        print(f"Price: £{item[3]:.2f}")
+        print(f"Item Total: £{item[4]:.2f}")
+
+        total += item[4]
+
+    print(f"\nBasket Total: £{total:.2f}")
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -283,6 +328,9 @@ if __name__ == "__main__":
             print(f"\nQuantity selected: {quantity}")
 
             print(f"\nSelected seller ID: {selected_seller}")
+
+        elif choice == "3":
+            view_basket(current_basket)
 
         elif choice == "0":
             print("\nGoodbye!")
