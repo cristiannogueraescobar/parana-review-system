@@ -84,7 +84,7 @@ def display_order_history(shopper_id):
     cursor = connection.cursor()
 
     cursor.execute("""
-        SELECT 
+        SELECT
             so.order_id,
             so.order_date,
             p.product_description,
@@ -135,6 +135,25 @@ def get_categories():
     return categories
 
 
+def get_products(category_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT product_id, product_description
+        FROM products
+        WHERE category_id = ?
+        AND product_status = 'Available'
+        ORDER BY product_description
+    """, (category_id,))
+
+    products = cursor.fetchall()
+
+    connection.close()
+
+    return products
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -160,7 +179,15 @@ if __name__ == "__main__":
                 "category"
             )
 
-            print(f"\nSelected category ID: {selected_category}")
+            products = get_products(selected_category)
+
+            selected_product = display_options(
+                products,
+                "Available Products",
+                "product"
+            )
+
+            print(f"\nSelected product ID: {selected_product}")
 
         elif choice == "0":
             print("\nGoodbye!")
