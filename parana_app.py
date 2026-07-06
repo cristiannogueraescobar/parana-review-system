@@ -25,6 +25,29 @@ def validate_shopper(shopper_id):
     return shopper
 
 
+def get_current_basket(shopper_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT basket_id
+        FROM shopper_baskets
+        WHERE shopper_id = ?
+        AND DATE(basket_created_date_time) = DATE('now')
+        ORDER BY basket_created_date_time DESC
+        LIMIT 1
+    """, (shopper_id,))
+
+    basket = cursor.fetchone()
+
+    connection.close()
+
+    if basket:
+        return basket[0]
+
+    return None
+
+
 def display_menu():
     print("\n===== Paraná Shopping System =====")
     print("1. Display Order History")
@@ -83,6 +106,7 @@ if __name__ == "__main__":
 
     if shopper:
         print(f"\nWelcome {shopper[0]}!")
+        current_basket = get_current_basket(shopper_id)
         display_menu()
 
         choice = input("\nEnter menu option: ")
