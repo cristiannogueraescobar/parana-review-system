@@ -118,6 +118,23 @@ def display_order_history(shopper_id):
         print(f"Status: {order[6]}")
 
 
+def get_categories():
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT category_id, category_description
+        FROM categories
+        ORDER BY category_description
+    """)
+
+    categories = cursor.fetchall()
+
+    connection.close()
+
+    return categories
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -133,8 +150,21 @@ if __name__ == "__main__":
 
         if choice == "1":
             display_order_history(shopper_id)
+
+        elif choice == "2":
+            categories = get_categories()
+
+            selected_category = display_options(
+                categories,
+                "Available Categories",
+                "category"
+            )
+
+            print(f"\nSelected category ID: {selected_category}")
+
         elif choice == "0":
             print("\nGoodbye!")
+
         else:
             print("\nOption not implemented yet.")
 
