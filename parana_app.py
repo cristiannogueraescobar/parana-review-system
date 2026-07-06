@@ -25,6 +25,17 @@ def validate_shopper(shopper_id):
     return shopper
 
 
+def display_menu():
+    print("\n===== Paraná Shopping System =====")
+    print("1. Display Order History")
+    print("2. Add Item to Basket")
+    print("3. View Basket")
+    print("4. Update Basket Item")
+    print("5. Remove Basket Item")
+    print("6. Checkout")
+    print("0. Exit")
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -33,5 +44,6 @@ if __name__ == "__main__":
 
     if shopper:
         print(f"\nWelcome {shopper[0]}!")
-    else:
-        print("\nShopper not found.")
+        display_menu()
+else:
+    print("\nShopper not found.")
