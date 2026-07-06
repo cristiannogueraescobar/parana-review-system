@@ -203,6 +203,29 @@ def create_basket(shopper_id):
     return basket_id
 
 
+def add_item_to_basket(basket_id, product_id, seller_id, quantity):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT price
+        FROM product_sellers
+        WHERE product_id = ?
+        AND seller_id = ?
+    """, (product_id, seller_id))
+
+    price = cursor.fetchone()[0]
+
+    cursor.execute("""
+        INSERT INTO basket_contents
+        (basket_id, product_id, seller_id, quantity, price)
+        VALUES (?, ?, ?, ?, ?)
+    """, (basket_id, product_id, seller_id, quantity, price))
+
+    connection.commit()
+    connection.close()
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -248,6 +271,14 @@ if __name__ == "__main__":
                 current_basket = create_basket(shopper_id)
 
             print(f"\nCurrent basket: {current_basket}")
+            add_item_to_basket(
+                current_basket,
+                selected_product,
+                selected_seller,
+                quantity
+            )
+
+            print("\nItem added to your basket")
 
             print(f"\nQuantity selected: {quantity}")
 
