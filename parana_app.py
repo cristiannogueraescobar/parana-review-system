@@ -36,6 +36,45 @@ def display_menu():
     print("0. Exit")
 
 
+def display_order_history(shopper_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT 
+            so.order_id,
+            so.order_date,
+            p.product_description,
+            s.seller_name,
+            op.price,
+            op.quantity,
+            op.ordered_product_status
+        FROM shopper_orders so
+        JOIN ordered_products op ON so.order_id = op.order_id
+        JOIN products p ON op.product_id = p.product_id
+        JOIN sellers s ON op.seller_id = s.seller_id
+        WHERE so.shopper_id = ?
+        ORDER BY so.order_date DESC
+    """, (shopper_id,))
+
+    orders = cursor.fetchall()
+    connection.close()
+
+    if not orders:
+        print("\nNo orders placed by this customer")
+        return
+
+    print("\n===== Order History =====")
+    for order in orders:
+        print(f"\nOrder ID: {order[0]}")
+        print(f"Order Date: {order[1]}")
+        print(f"Product: {order[2]}")
+        print(f"Seller: {order[3]}")
+        print(f"Price: £{order[4]:.2f}")
+        print(f"Quantity: {order[5]}")
+        print(f"Status: {order[6]}")
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -45,5 +84,15 @@ if __name__ == "__main__":
     if shopper:
         print(f"\nWelcome {shopper[0]}!")
         display_menu()
-else:
-    print("\nShopper not found.")
+
+        choice = input("\nEnter menu option: ")
+
+        if choice == "1":
+            display_order_history(shopper_id)
+        elif choice == "0":
+            print("\nGoodbye!")
+        else:
+            print("\nOption not implemented yet.")
+
+    else:
+        print("\nShopper not found.")
