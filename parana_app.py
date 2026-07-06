@@ -186,6 +186,23 @@ def get_quantity():
     return quantity
 
 
+def create_basket(shopper_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        INSERT INTO shopper_baskets (shopper_id, basket_created_date_time)
+        VALUES (?, CURRENT_TIMESTAMP)
+    """, (shopper_id,))
+
+    basket_id = cursor.lastrowid
+
+    connection.commit()
+    connection.close()
+
+    return basket_id
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -227,6 +244,10 @@ if __name__ == "__main__":
                 "seller"
             )
             quantity = get_quantity()
+            if current_basket is None:
+                current_basket = create_basket(shopper_id)
+
+            print(f"\nCurrent basket: {current_basket}")
 
             print(f"\nQuantity selected: {quantity}")
 
