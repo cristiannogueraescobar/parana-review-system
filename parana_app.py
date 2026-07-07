@@ -271,6 +271,22 @@ def view_basket(basket_id):
     print(f"\nBasket Total: £{total:.2f}")
 
 
+def update_basket_item(basket_id, product_id, seller_id, quantity):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE basket_contents
+        SET quantity = ?
+        WHERE basket_id = ?
+        AND product_id = ?
+        AND seller_id = ?
+    """, (quantity, basket_id, product_id, seller_id))
+
+    connection.commit()
+    connection.close()
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
