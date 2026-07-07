@@ -297,6 +297,21 @@ def update_basket_item(basket_id, product_id, seller_id, quantity):
     connection.close()
 
 
+def remove_basket_item(basket_id, product_id, seller_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        DELETE FROM basket_contents
+        WHERE basket_id = ?
+        AND product_id = ?
+        AND seller_id = ?
+    """, (basket_id, product_id, seller_id))
+
+    connection.commit()
+    connection.close()
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -384,6 +399,36 @@ if __name__ == "__main__":
                         )
 
                         print("\nBasket updated successfully.")
+                        view_basket(current_basket)
+
+            elif choice == "5":
+
+                items = get_basket_items(current_basket)
+
+                if not items:
+                    print("\nYour basket is empty")
+
+                else:
+                    view_basket(current_basket)
+
+                    item_number = int(
+                        input("\nEnter basket item number: ")
+                    )
+
+                    if item_number < 1 or item_number > len(items):
+                        print("\nThe basket item no. you have entered is invalid")
+
+                    else:
+                        selected_item = items[item_number - 1]
+
+                        remove_basket_item(
+                            current_basket,
+                            selected_item[0],
+                            selected_item[1]
+                        )
+
+                        print("\nItem removed from your basket.")
+
                         view_basket(current_basket)
 
             elif choice == "7":
