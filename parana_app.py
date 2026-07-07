@@ -19,9 +19,7 @@ def validate_shopper(shopper_id):
     )
 
     shopper = cursor.fetchone()
-
     connection.close()
-
     return shopper
 
 
@@ -39,7 +37,6 @@ def get_current_basket(shopper_id):
     """, (shopper_id,))
 
     basket = cursor.fetchone()
-
     connection.close()
 
     if basket:
@@ -60,23 +57,27 @@ def display_options(all_options, title, option_type):
     selected_option = 0
 
     while selected_option < 1 or selected_option > len(option_list):
-        selected_option = int(
-            input(
-                f"\nEnter the number of the {option_type} you want to choose: ")
-        )
+        try:
+            selected_option = int(
+                input(
+                    f"\nEnter the number of the {option_type} you want to choose: ")
+            )
+        except ValueError:
+            print("Please enter a valid number.")
+            selected_option = 0
 
     return option_list[selected_option - 1]
 
 
 def display_menu():
-    print("\n===== Paraná Shopping System =====")
-    print("1. Display Order History")
-    print("2. Add Item to Basket")
-    print("3. View Basket")
-    print("4. Update Basket Item")
-    print("5. Remove Basket Item")
+    print("\nPARANÁ – SHOPPER MAIN MENU")
+    print("1. Display your order history")
+    print("2. Add an item to your basket")
+    print("3. View your basket")
+    print("4. Change the quantity of an item in your basket")
+    print("5. Remove an item from your basket")
     print("6. Checkout")
-    print("0. Exit")
+    print("7. Exit")
 
 
 def display_order_history(shopper_id):
@@ -108,6 +109,7 @@ def display_order_history(shopper_id):
         return
 
     print("\n===== Order History =====")
+
     for order in orders:
         print(f"\nOrder ID: {order[0]}")
         print(f"Order Date: {order[1]}")
@@ -129,9 +131,7 @@ def get_categories():
     """)
 
     categories = cursor.fetchall()
-
     connection.close()
-
     return categories
 
 
@@ -148,9 +148,7 @@ def get_products(category_id):
     """, (category_id,))
 
     products = cursor.fetchall()
-
     connection.close()
-
     return products
 
 
@@ -170,7 +168,6 @@ def get_sellers(product_id):
 
     sellers = cursor.fetchall()
     connection.close()
-
     return sellers
 
 
@@ -178,10 +175,15 @@ def get_quantity():
     quantity = 0
 
     while quantity <= 0:
-        quantity = int(input("\nEnter quantity: "))
+        try:
+            quantity = int(input("\nEnter quantity: "))
 
-        if quantity <= 0:
-            print("Quantity not selected")
+            if quantity <= 0:
+                print("The quantity must be greater than 0")
+
+        except ValueError:
+            print("Please enter a valid number.")
+            quantity = 0
 
     return quantity
 
@@ -226,16 +228,17 @@ def add_item_to_basket(basket_id, product_id, seller_id, quantity):
     connection.close()
 
 
-def view_basket(basket_id):
+def get_basket_items(basket_id):
     if basket_id is None:
-        print("\nYour basket is empty")
-        return
+        return []
 
     connection = get_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
         SELECT
+            bc.product_id,
+            bc.seller_id,
             p.product_description,
             s.seller_name,
             bc.quantity,
@@ -250,25 +253,32 @@ def view_basket(basket_id):
     items = cursor.fetchall()
     connection.close()
 
+    return items
+
+
+def view_basket(basket_id):
+    items = get_basket_items(basket_id)
+
     if not items:
         print("\nYour basket is empty")
         return
 
-    total = 0
+    basket_total = 0
 
-    print("\n===== Your Basket =====")
+    print("\nBasket Contents")
+    print("---------------")
 
     for index, item in enumerate(items, start=1):
         print(f"\nBasket Item No: {index}")
-        print(f"Product: {item[0]}")
-        print(f"Seller: {item[1]}")
-        print(f"Quantity: {item[2]}")
-        print(f"Price: £{item[3]:.2f}")
-        print(f"Item Total: £{item[4]:.2f}")
+        print(f"Product: {item[2]}")
+        print(f"Seller: {item[3]}")
+        print(f"Quantity: {item[4]}")
+        print(f"Price: £{item[5]:.2f}")
+        print(f"Item Total: £{item[6]:.2f}")
 
-        total += item[4]
+        basket_total += item[6]
 
-    print(f"\nBasket Total: £{total:.2f}")
+    print(f"\nBasket Total: £{basket_total:.2f}")
 
 
 def update_basket_item(basket_id, product_id, seller_id, quantity):
@@ -296,63 +306,92 @@ if __name__ == "__main__":
     if shopper:
         print(f"\nWelcome {shopper[0]}!")
         current_basket = get_current_basket(shopper_id)
-        display_menu()
 
-        choice = input("\nEnter menu option: ")
+        exit_program = False
 
-        if choice == "1":
-            display_order_history(shopper_id)
+        while not exit_program:
+            display_menu()
+            choice = input("\nEnter menu option: ")
 
-        elif choice == "2":
-            categories = get_categories()
+            if choice == "1":
+                display_order_history(shopper_id)
 
-            selected_category = display_options(
-                categories,
-                "Available Categories",
-                "category"
-            )
+            elif choice == "2":
+                categories = get_categories()
 
-            products = get_products(selected_category)
+                selected_category = display_options(
+                    categories,
+                    "Product Categories",
+                    "product category"
+                )
 
-            selected_product = display_options(
-                products,
-                "Available Products",
-                "product"
-            )
+                products = get_products(selected_category)
 
-            sellers = get_sellers(selected_product)
+                selected_product = display_options(
+                    products,
+                    "Products",
+                    "product"
+                )
 
-            selected_seller = display_options(
-                sellers,
-                "Available Sellers",
-                "seller"
-            )
-            quantity = get_quantity()
-            if current_basket is None:
-                current_basket = create_basket(shopper_id)
+                sellers = get_sellers(selected_product)
 
-            print(f"\nCurrent basket: {current_basket}")
-            add_item_to_basket(
-                current_basket,
-                selected_product,
-                selected_seller,
-                quantity
-            )
+                selected_seller = display_options(
+                    sellers,
+                    "Sellers who sell this product",
+                    "seller"
+                )
 
-            print("\nItem added to your basket")
+                quantity = get_quantity()
 
-            print(f"\nQuantity selected: {quantity}")
+                if current_basket is None:
+                    current_basket = create_basket(shopper_id)
 
-            print(f"\nSelected seller ID: {selected_seller}")
+                add_item_to_basket(
+                    current_basket,
+                    selected_product,
+                    selected_seller,
+                    quantity
+                )
 
-        elif choice == "3":
-            view_basket(current_basket)
+                print("\nItem added to your basket")
 
-        elif choice == "0":
-            print("\nGoodbye!")
+            elif choice == "3":
+                view_basket(current_basket)
 
-        else:
-            print("\nOption not implemented yet.")
+            elif choice == "4":
+                items = get_basket_items(current_basket)
+
+                if not items:
+                    print("\nYour basket is empty")
+
+                else:
+                    view_basket(current_basket)
+
+                    item_number = int(input("\nEnter basket item number: "))
+
+                    if item_number < 1 or item_number > len(items):
+                        print("\nThe basket item no. you have entered is invalid")
+
+                    else:
+                        new_quantity = get_quantity()
+                        selected_item = items[item_number - 1]
+
+                        update_basket_item(
+                            current_basket,
+                            selected_item[0],
+                            selected_item[1],
+                            new_quantity
+                        )
+
+                        print("\nBasket updated successfully.")
+                        view_basket(current_basket)
+
+            elif choice == "7":
+                print("\nGoodbye!")
+                exit_program = True
+
+            else:
+                print("\nOption not implemented yet.")
 
     else:
         print("\nShopper not found.")
