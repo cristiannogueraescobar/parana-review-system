@@ -312,6 +312,66 @@ def remove_basket_item(basket_id, product_id, seller_id):
     connection.close()
 
 
+def checkout_basket(basket_id, shopper_id):
+    items = get_basket_items(basket_id)
+
+    if not items:
+        print("\nYour basket is empty")
+        return
+
+    view_basket(basket_id)
+
+    confirm = input("\nDo you wish to proceed with the checkout (Y or N)? ")
+
+    if confirm.upper() != "Y":
+        return
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            INSERT INTO shopper_orders (shopper_id, order_date, order_status)
+            VALUES (?, CURRENT_TIMESTAMP, 'Placed')
+        """, (shopper_id,))
+
+        order_id = cursor.lastrowid
+
+        for item in items:
+            cursor.execute("""
+                INSERT INTO ordered_products
+                (order_id, product_id, seller_id, quantity, price, ordered_product_status)
+                VALUES (?, ?, ?, ?, ?, 'Placed')
+            """, (
+                order_id,
+                item[0],
+                item[1],
+                item[4],
+                item[5]
+            ))
+
+        cursor.execute("""
+            DELETE FROM basket_contents
+            WHERE basket_id = ?
+        """, (basket_id,))
+
+        cursor.execute("""
+            DELETE FROM shopper_baskets
+            WHERE basket_id = ?
+        """, (basket_id,))
+
+        connection.commit()
+
+        print("\nCheckout complete, your order has been placed.")
+
+    except sqlite3.Error as error:
+        connection.rollback()
+        print(f"\nCheckout failed: {error}")
+
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
 
     shopper_id = input("Enter shopper ID: ")
@@ -430,6 +490,10 @@ if __name__ == "__main__":
                         print("\nItem removed from your basket.")
 
                         view_basket(current_basket)
+
+            elif choice == "6":
+                checkout_basket(current_basket, shopper_id)
+                current_basket = None
 
             elif choice == "7":
                 print("\nGoodbye!")
