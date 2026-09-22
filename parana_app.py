@@ -188,6 +188,26 @@ def get_quantity():
     return quantity
 
 
+def select_basket_item(items, action):
+    # If there is only one item in the basket, it is selected automatically
+    if len(items) == 1:
+        return items[0]
+
+    # Otherwise keep asking until a valid basket item no. is entered
+    while True:
+        try:
+            item_number = int(input(
+                f"\nEnter the basket item no. of the item you want to {action}: "))
+        except ValueError:
+            print("The basket item no. you have entered is invalid")
+            continue
+
+        if 1 <= item_number <= len(items):
+            return items[item_number - 1]
+
+        print("The basket item no. you have entered is invalid")
+
+
 def create_basket(shopper_id):
     connection = get_connection()
     cursor = connection.cursor()
@@ -442,24 +462,19 @@ if __name__ == "__main__":
                 else:
                     view_basket(current_basket)
 
-                    item_number = int(input("\nEnter basket item number: "))
+                    # Ask which item to change (skipped if there is only one)
+                    selected_item = select_basket_item(items, "change")
 
-                    if item_number < 1 or item_number > len(items):
-                        print("\nThe basket item no. you have entered is invalid")
+                    new_quantity = get_quantity()
 
-                    else:
-                        new_quantity = get_quantity()
-                        selected_item = items[item_number - 1]
+                    update_basket_item(
+                        current_basket,
+                        selected_item[0],
+                        selected_item[1],
+                        new_quantity
+                    )
 
-                        update_basket_item(
-                            current_basket,
-                            selected_item[0],
-                            selected_item[1],
-                            new_quantity
-                        )
-
-                        print("\nBasket updated successfully.")
-                        view_basket(current_basket)
+                    view_basket(current_basket)
 
             elif choice == "5":
 
