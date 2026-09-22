@@ -32,7 +32,7 @@ CREATE TABLE review_ratings (
 -- product_reviews: reviews written by a shopper about a product
 -- ----------------------------------------------------------------
 CREATE TABLE product_reviews (
-    product_review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_review_id INTEGER CONSTRAINT product_reviews_pk PRIMARY KEY AUTOINCREMENT,
     shopper_id INTEGER NOT NULL,
     product_id INTEGER NOT NULL,
     rating_id INTEGER NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE product_reviews (
 -- seller_reviews: reviews written by a shopper about a seller
 -- ----------------------------------------------------------------
 CREATE TABLE seller_reviews (
-    seller_review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_review_id INTEGER CONSTRAINT seller_reviews_pk PRIMARY KEY AUTOINCREMENT,
     shopper_id INTEGER NOT NULL,
     seller_id INTEGER NOT NULL,
     rating_id INTEGER NOT NULL,

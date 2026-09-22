@@ -28,3 +28,17 @@ INSERT INTO seller_reviews (seller_review_id, shopper_id, seller_id, rating_id, 
 (6, 10006, 200005, 5, 'Very professional seller and highly recommended.',    '2026-07-06 14:03:48'),
 (7, 10008, 200006, 4, 'Good experience and quick response from the seller.', '2026-07-06 14:03:48'),
 (8, 10010, 200007, 3, 'Average service, but the order arrived safely.',      '2026-07-06 14:03:48');
+
+-- Additional test data to prove the functional requirements:
+-- one shopper (10000) submitting multiple product and seller reviews,
+-- and one seller (200000) receiving multiple reviews.
+-- IDs and dates are omitted so AUTOINCREMENT and DEFAULT CURRENT_TIMESTAMP are used.
+
+INSERT INTO product_reviews (shopper_id, product_id, rating_id, review_comment) VALUES
+(10000, 3007759, 4, 'Fast laptop with a good screen for the price.'),
+(10000, 3007903, 2, 'The console is noisy when playing for long periods.');
+
+INSERT INTO seller_reviews (shopper_id, seller_id, rating_id, review_comment) VALUES
+(10000, 200001, 4, 'Well packaged and delivered earlier than expected.'),
+(10001, 200000, 3, 'Delivery was fine but tracking updates were slow.'),
+(10003, 200000, 5, 'Very helpful when I needed to change my order.');
