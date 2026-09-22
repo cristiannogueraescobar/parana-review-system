@@ -298,6 +298,7 @@ def get_basket_items(basket_id):
         JOIN products p ON bc.product_id = p.product_id
         JOIN sellers s ON bc.seller_id = s.seller_id
         WHERE bc.basket_id = ?
+        ORDER BY bc.rowid
     """, (basket_id,))
 
     items = cursor.fetchall()
@@ -306,29 +307,43 @@ def get_basket_items(basket_id):
     return items
 
 
+def money(value):
+    # Formats a number as a price, e.g. 232.76 -> '£ 232.76'
+    return f"£ {value:.2f}"
+
+
 def view_basket(basket_id):
+    # Displays the basket as a table, or 'Your basket is empty'
     items = get_basket_items(basket_id)
 
     if not items:
         print("\nYour basket is empty")
         return
 
-    basket_total = 0
+    # The description column adapts to the longest product in the basket
+    desc_width = max(len("Product Description"),
+                     max(len(item[2]) for item in items))
+
+    # One format string shared by every row keeps the columns aligned
+    columns = f"{{:<12}} {{:<{desc_width}}} {{:<17}} {{:>5}} {{:>10}} {{:>10}}"
+    separator = columns.format("-" * 12, "-" * desc_width, "-" * 17,
+                               "-" * 5, "-" * 10, "-" * 10)
 
     print("\nBasket Contents")
     print("---------------")
+    print(columns.format("Basket Item", "Product Description", "Seller Name",
+                         "Qty", "Price", "Total"))
+    print(separator)
+
+    basket_total = 0
 
     for index, item in enumerate(items, start=1):
-        print(f"\nBasket Item No: {index}")
-        print(f"Product: {item[2]}")
-        print(f"Seller: {item[3]}")
-        print(f"Quantity: {item[4]}")
-        print(f"Price: £{item[5]:.2f}")
-        print(f"Item Total: £{item[6]:.2f}")
-
+        print(columns.format(index, item[2], item[3], item[4],
+                             money(item[5]), money(item[6])))
         basket_total += item[6]
 
-    print(f"\nBasket Total: £{basket_total:.2f}")
+    print(separator)
+    print(columns.format("", "", "Basket Total", "", "", money(basket_total)))
 
 
 def update_basket_item(basket_id, product_id, seller_id, quantity):
