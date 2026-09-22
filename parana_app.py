@@ -237,26 +237,45 @@ def create_basket(shopper_id):
 
 
 def add_item_to_basket(basket_id, product_id, seller_id, quantity):
+    # Returns True if the item was added, False otherwise
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        SELECT price
-        FROM product_sellers
-        WHERE product_id = ?
-        AND seller_id = ?
-    """, (product_id, seller_id))
+    try:
+        # Get the price of the product from the selected seller
+        cursor.execute("""
+            SELECT price
+            FROM product_sellers
+            WHERE product_id = ?
+            AND seller_id = ?
+        """, (product_id, seller_id))
 
-    price = cursor.fetchone()[0]
+        price = cursor.fetchone()[0]
 
-    cursor.execute("""
-        INSERT INTO basket_contents
-        (basket_id, product_id, seller_id, quantity, price)
-        VALUES (?, ?, ?, ?, ?)
-    """, (basket_id, product_id, seller_id, quantity, price))
+        cursor.execute("""
+            INSERT INTO basket_contents
+            (basket_id, product_id, seller_id, quantity, price)
+            VALUES (?, ?, ?, ?, ?)
+        """, (basket_id, product_id, seller_id, quantity, price))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+        return True
+
+    except sqlite3.IntegrityError:
+        # basket_contents has a primary key of (basket_id, product_id),
+        # so the same product cannot be added to the same basket twice
+        connection.rollback()
+        print("\nThis product is already in your basket. "
+              "Use option 4 to change its quantity.")
+        return False
+
+    except sqlite3.Error as error:
+        connection.rollback()
+        print(f"\nThe item could not be added to your basket: {error}")
+        return False
+
+    finally:
+        connection.close()
 
 
 def get_basket_items(basket_id):
@@ -446,14 +465,13 @@ if __name__ == "__main__":
                 if current_basket is None:
                     current_basket = create_basket(shopper_id)
 
-                add_item_to_basket(
+                if add_item_to_basket(
                     current_basket,
                     selected_product,
                     selected_seller,
                     quantity
-                )
-
-                print("\nItem added to your basket")
+                ):
+                    print("\nItem added to your basket")
 
             elif choice == "3":
                 view_basket(current_basket)
