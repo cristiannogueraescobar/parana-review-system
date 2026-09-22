@@ -344,22 +344,24 @@ def remove_basket_item(basket_id, product_id, seller_id):
 
 
 def checkout_basket(basket_id, shopper_id):
+    # Returns True only if the order was placed, so the caller knows
+    # whether the current basket still exists
     items = get_basket_items(basket_id)
 
     if not items:
-        print("\nYour basket is empty")
-        return
+        print("\nYour basket is empty, there is nothing to checkout")
+        return False
 
     view_basket(basket_id)
 
-    confirm = input("\nDo you wish to proceed with the checkout (Y or N)? ")
-
-    if confirm.upper() != "Y":
-        return
+    if get_yes_no("\nDo you wish to proceed with the checkout (Y/N)? ") == "N":
+        return False
 
     connection = get_connection()
     cursor = connection.cursor()
 
+    # All the changes below form a single transaction:
+    # they are either all committed or all rolled back
     try:
         cursor.execute("""
             INSERT INTO shopper_orders (shopper_id, order_date, order_status)
@@ -368,36 +370,28 @@ def checkout_basket(basket_id, shopper_id):
 
         order_id = cursor.lastrowid
 
+        # One ordered_products row for each item in the basket
         for item in items:
             cursor.execute("""
                 INSERT INTO ordered_products
                 (order_id, product_id, seller_id, quantity, price, ordered_product_status)
                 VALUES (?, ?, ?, ?, ?, 'Placed')
-            """, (
-                order_id,
-                item[0],
-                item[1],
-                item[4],
-                item[5]
-            ))
+            """, (order_id, item[0], item[1], item[4], item[5]))
 
-        cursor.execute("""
-            DELETE FROM basket_contents
-            WHERE basket_id = ?
-        """, (basket_id,))
-
-        cursor.execute("""
-            DELETE FROM shopper_baskets
-            WHERE basket_id = ?
-        """, (basket_id,))
+        # The basket is no longer needed once the order has been placed
+        cursor.execute(
+            "DELETE FROM basket_contents WHERE basket_id = ?", (basket_id,))
+        cursor.execute(
+            "DELETE FROM shopper_baskets WHERE basket_id = ?", (basket_id,))
 
         connection.commit()
-
         print("\nCheckout complete, your order has been placed.")
+        return True
 
     except sqlite3.Error as error:
         connection.rollback()
-        print(f"\nCheckout failed: {error}")
+        print(f"\nCheckout failed, no changes have been saved: {error}")
+        return False
 
     finally:
         connection.close()
@@ -518,8 +512,9 @@ if __name__ == "__main__":
                         view_basket(current_basket)
 
             elif choice == "6":
-                checkout_basket(current_basket, shopper_id)
-                current_basket = None
+                # Only forget the basket if the order was actually placed
+                if checkout_basket(current_basket, shopper_id):
+                    current_basket = None
 
             elif choice == "7":
                 print("\nGoodbye!")
