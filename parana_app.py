@@ -60,7 +60,7 @@ def display_options(all_options, title, option_type):
         try:
             selected_option = int(
                 input(
-                    f"\nEnter the number of the {option_type} you want to choose: ")
+                    f"\nEnter the number against the {option_type} you want to choose: ")
             )
         except ValueError:
             print("Please enter a valid number.")
@@ -70,14 +70,16 @@ def display_options(all_options, title, option_type):
 
 
 def display_menu():
-    print("\nPARANÁ – SHOPPER MAIN MENU")
-    print("1. Display your order history")
-    print("2. Add an item to your basket")
-    print("3. View your basket")
-    print("4. Change the quantity of an item in your basket")
-    print("5. Remove an item from your basket")
-    print("6. Checkout")
-    print("7. Exit")
+    # Main menu, laid out as shown in the assessment brief
+    print("\nPARANÁ - SHOPPER MAIN MENU")
+    print("-" * 70)
+    print("    [1] Display your order history")
+    print("    [2] Add an item to your basket")
+    print("    [3] View your basket")
+    print("    [4] Change the quantity of an item in your basket")
+    print("    [5] Remove an item from your basket")
+    print("    [6] Checkout")
+    print("    [7] Exit")
 
 
 def display_order_history(shopper_id):
@@ -196,21 +198,19 @@ def get_sellers(product_id):
     return sellers
 
 
-def get_quantity():
-    quantity = 0
-
-    while quantity <= 0:
+def get_quantity(prompt):
+    # Keep asking until a whole number greater than 0 is entered
+    while True:
         try:
-            quantity = int(input("\nEnter quantity: "))
+            quantity = int(input(prompt))
 
-            if quantity <= 0:
-                print("The quantity must be greater than 0")
+            if quantity > 0:
+                return quantity
 
         except ValueError:
-            print("Please enter a valid number.")
-            quantity = 0
+            pass
 
-    return quantity
+        print("The quantity must be greater than 0. Please enter a positive whole number.")
 
 
 def select_basket_item(items, action):
@@ -463,14 +463,15 @@ if __name__ == "__main__":
     shopper = validate_shopper(shopper_id)
 
     if shopper:
-        print(f"\nWelcome {shopper[0]}!")
+        print(f"\nWelcome {shopper[0]}")
         current_basket = get_current_basket(shopper_id)
 
         exit_program = False
 
         while not exit_program:
             display_menu()
-            choice = input("\nEnter menu option: ")
+            choice = input(
+                "\nEnter the number against the menu option you want to choose: ")
 
             if choice == "1":
                 display_order_history(shopper_id)
@@ -500,7 +501,8 @@ if __name__ == "__main__":
                     "seller"
                 )
 
-                quantity = get_quantity()
+                quantity = get_quantity(
+                    "\nEnter the quantity of the selected product you want to buy: ")
 
                 if current_basket is None:
                     current_basket = create_basket(shopper_id)
@@ -528,7 +530,8 @@ if __name__ == "__main__":
                     # Ask which item to change (skipped if there is only one)
                     selected_item = select_basket_item(items, "change")
 
-                    new_quantity = get_quantity()
+                    new_quantity = get_quantity(
+                        "\nEnter the new quantity of the selected product you want to buy: ")
 
                     update_basket_item(
                         current_basket,
@@ -579,7 +582,7 @@ if __name__ == "__main__":
                 exit_program = True
 
             else:
-                print("\nOption not implemented yet.")
+                print("\nThe option you have entered is invalid, please choose 1 to 7.")
 
     else:
         print("\nShopper not found.")
