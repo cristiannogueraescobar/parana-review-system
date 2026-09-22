@@ -81,43 +81,68 @@ def display_menu():
 
 
 def display_order_history(shopper_id):
+    # Displays every order placed by the shopper, most recent first
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        SELECT
-            so.order_id,
-            so.order_date,
-            p.product_description,
-            s.seller_name,
-            op.price,
-            op.quantity,
-            op.ordered_product_status
-        FROM shopper_orders so
-        JOIN ordered_products op ON so.order_id = op.order_id
-        JOIN products p ON op.product_id = p.product_id
-        JOIN sellers s ON op.seller_id = s.seller_id
-        WHERE so.shopper_id = ?
-        ORDER BY so.order_date DESC
-    """, (shopper_id,))
+    try:
+        cursor.execute("""
+            SELECT
+                so.order_id,
+                DATE(so.order_date),
+                p.product_description,
+                s.seller_name,
+                op.price,
+                op.quantity,
+                op.ordered_product_status
+            FROM shopper_orders so
+            JOIN ordered_products op ON so.order_id = op.order_id
+            JOIN products p ON op.product_id = p.product_id
+            JOIN sellers s ON op.seller_id = s.seller_id
+            WHERE so.shopper_id = ?
+            ORDER BY so.order_date DESC, so.order_id DESC
+        """, (shopper_id,))
 
-    orders = cursor.fetchall()
-    connection.close()
+        rows = cursor.fetchall()
 
-    if not orders:
+    except sqlite3.Error as error:
+        print(f"\nThe order history could not be loaded: {error}")
+        return
+
+    finally:
+        connection.close()
+
+    if not rows:
         print("\nNo orders placed by this customer")
         return
 
-    print("\n===== Order History =====")
+    # The description column adapts to the longest product ordered
+    desc_width = max(len("Product Description"),
+                     max(len(row[2]) for row in rows))
 
-    for order in orders:
-        print(f"\nOrder ID: {order[0]}")
-        print(f"Order Date: {order[1]}")
-        print(f"Product: {order[2]}")
-        print(f"Seller: {order[3]}")
-        print(f"Price: £{order[4]:.2f}")
-        print(f"Quantity: {order[5]}")
-        print(f"Status: {order[6]}")
+    columns = f"{{:<10}} {{:<12}} {{:<{desc_width}}} {{:<17}} {{:>10}} {{:>5}} {{:<10}}"
+
+    print("\nOrder History")
+    print("-------------")
+    print(columns.format("Order ID", "Order Date", "Product Description",
+                         "Seller", "Price", "Qty", "Status"))
+    print(columns.format("-" * 10, "-" * 12, "-" * desc_width,
+                         "-" * 17, "-" * 10, "-" * 5, "-" * 10))
+
+    previous_order = None
+
+    for row in rows:
+        # Order ID and date are only shown on the first line of each order
+        if row[0] != previous_order:
+            if previous_order is not None:
+                print()
+            order_id, order_date = row[0], row[1]
+            previous_order = row[0]
+        else:
+            order_id, order_date = "", ""
+
+        print(columns.format(order_id, order_date, row[2], row[3],
+                             money(row[4]), row[5], row[6]))
 
 
 def get_categories():
