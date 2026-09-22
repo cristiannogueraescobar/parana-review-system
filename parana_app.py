@@ -208,6 +208,17 @@ def select_basket_item(items, action):
         print("The basket item no. you have entered is invalid")
 
 
+def get_yes_no(prompt):
+    # Keep asking until the user enters Y or N (upper or lower case)
+    while True:
+        answer = input(prompt).strip().upper()
+
+        if answer in ("Y", "N"):
+            return answer
+
+        print("Please enter Y or N.")
+
+
 def create_basket(shopper_id):
     connection = get_connection()
     cursor = connection.cursor()
@@ -477,7 +488,6 @@ if __name__ == "__main__":
                     view_basket(current_basket)
 
             elif choice == "5":
-
                 items = get_basket_items(current_basket)
 
                 if not items:
@@ -486,24 +496,25 @@ if __name__ == "__main__":
                 else:
                     view_basket(current_basket)
 
-                    item_number = int(
-                        input("\nEnter basket item number: ")
-                    )
+                    # Ask which item to remove (skipped if there is only one)
+                    selected_item = select_basket_item(items, "remove")
 
-                    if item_number < 1 or item_number > len(items):
-                        print("\nThe basket item no. you have entered is invalid")
-
+                    # The confirmation message depends on whether this is the last item
+                    if len(items) == 1:
+                        prompt = ("\nDo you definitely want to delete this product "
+                                  "and empty your basket (Y/N)? ")
                     else:
-                        selected_item = items[item_number - 1]
+                        prompt = ("\nDo you definitely want to delete this product "
+                                  "from your basket (Y/N)? ")
 
+                    if get_yes_no(prompt) == "Y":
                         remove_basket_item(
                             current_basket,
                             selected_item[0],
                             selected_item[1]
                         )
 
-                        print("\nItem removed from your basket.")
-
+                        # Shows the updated basket, or 'Your basket is empty'
                         view_basket(current_basket)
 
             elif choice == "6":
