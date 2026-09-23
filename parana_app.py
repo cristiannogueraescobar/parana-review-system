@@ -1,9 +1,23 @@
+"""
+QHO442 - Introduction to Databases - AE2
+Parana online electronics shopping system.
+
+A text based application that lets a shopper view their order history,
+build a basket and check out. All basket data is held in the
+shopper_baskets and basket_contents tables rather than in memory, so a
+basket created earlier the same day can be resumed.
+
+Run with: python parana_app.py
+"""
+
 import sqlite3
 
 DATABASE = "parana.db"
 
 
 def get_connection():
+    # Opens a connection with foreign key enforcement switched on,
+    # since SQLite disables it by default
     connection = sqlite3.connect(DATABASE)
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
@@ -28,6 +42,7 @@ def validate_shopper(shopper_id):
 
 
 def get_current_basket(shopper_id):
+    # Returns the most recent basket created today for this shopper, or None
     connection = get_connection()
     cursor = connection.cursor()
 
@@ -50,6 +65,8 @@ def get_current_basket(shopper_id):
 
 
 def display_options(all_options, title, option_type):
+    # Displays a numbered list and returns the id of the option chosen.
+    # Based on the function supplied in the assessment brief.
     option_list = []
 
     print(f"\n{title}\n")
@@ -324,6 +341,7 @@ def add_item_to_basket(basket_id, product_id, seller_id, quantity):
 
 
 def get_basket_items(basket_id):
+    # Returns the rows of the current basket, in the order they were added
     if basket_id is None:
         return []
 
