@@ -245,20 +245,36 @@ def get_yes_no(prompt):
 
 
 def create_basket(shopper_id):
+    # Creates a new empty basket and returns its basket_id, or None on failure.
+    # As required by the brief, the next basket_id is read from sqlite_sequence.
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        INSERT INTO shopper_baskets (shopper_id, basket_created_date_time)
-        VALUES (?, CURRENT_TIMESTAMP)
-    """, (shopper_id,))
+    try:
+        cursor.execute("""
+            SELECT seq
+            FROM sqlite_sequence
+            WHERE name = 'shopper_baskets'
+        """)
 
-    basket_id = cursor.lastrowid
+        row = cursor.fetchone()
+        basket_id = row[0] + 1 if row else 1
 
-    connection.commit()
-    connection.close()
+        cursor.execute("""
+            INSERT INTO shopper_baskets (basket_id, shopper_id, basket_created_date_time)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+        """, (basket_id, shopper_id))
 
-    return basket_id
+        connection.commit()
+        return basket_id
+
+    except sqlite3.Error as error:
+        connection.rollback()
+        print(f"\nA new basket could not be created: {error}")
+        return None
+
+    finally:
+        connection.close()
 
 
 def add_item_to_basket(basket_id, product_id, seller_id, quantity):
@@ -372,34 +388,50 @@ def view_basket(basket_id):
 
 
 def update_basket_item(basket_id, product_id, seller_id, quantity):
+    # Changes the quantity of one item in the current basket
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        UPDATE basket_contents
-        SET quantity = ?
-        WHERE basket_id = ?
-        AND product_id = ?
-        AND seller_id = ?
-    """, (quantity, basket_id, product_id, seller_id))
+    try:
+        cursor.execute("""
+            UPDATE basket_contents
+            SET quantity = ?
+            WHERE basket_id = ?
+            AND product_id = ?
+            AND seller_id = ?
+        """, (quantity, basket_id, product_id, seller_id))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+
+    except sqlite3.Error as error:
+        connection.rollback()
+        print(f"\nThe quantity could not be updated: {error}")
+
+    finally:
+        connection.close()
 
 
 def remove_basket_item(basket_id, product_id, seller_id):
+    # Deletes one item from the current basket
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        DELETE FROM basket_contents
-        WHERE basket_id = ?
-        AND product_id = ?
-        AND seller_id = ?
-    """, (basket_id, product_id, seller_id))
+    try:
+        cursor.execute("""
+            DELETE FROM basket_contents
+            WHERE basket_id = ?
+            AND product_id = ?
+            AND seller_id = ?
+        """, (basket_id, product_id, seller_id))
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+
+    except sqlite3.Error as error:
+        connection.rollback()
+        print(f"\nThe item could not be removed: {error}")
+
+    finally:
+        connection.close()
 
 
 def checkout_basket(basket_id, shopper_id):
@@ -504,10 +536,11 @@ if __name__ == "__main__":
                 quantity = get_quantity(
                     "\nEnter the quantity of the selected product you want to buy: ")
 
+                # Create a basket only if the shopper has none from today
                 if current_basket is None:
                     current_basket = create_basket(shopper_id)
 
-                if add_item_to_basket(
+                if current_basket is not None and add_item_to_basket(
                     current_basket,
                     selected_product,
                     selected_seller,
