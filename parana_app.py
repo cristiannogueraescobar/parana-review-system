@@ -10,17 +10,21 @@ def get_connection():
 
 
 def validate_shopper(shopper_id):
+    # Returns the shopper's first name, or None if the id does not exist
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute(
-        "SELECT shopper_first_name FROM shoppers WHERE shopper_id = ?",
-        (shopper_id,)
-    )
+    try:
+        cursor.execute("""
+            SELECT shopper_first_name
+            FROM shoppers
+            WHERE shopper_id = ?
+        """, (shopper_id,))
 
-    shopper = cursor.fetchone()
-    connection.close()
-    return shopper
+        return cursor.fetchone()
+
+    finally:
+        connection.close()
 
 
 def get_current_basket(shopper_id):
@@ -465,7 +469,8 @@ def checkout_basket(basket_id, shopper_id):
         for item in items:
             cursor.execute("""
                 INSERT INTO ordered_products
-                (order_id, product_id, seller_id, quantity, price, ordered_product_status)
+                (order_id, product_id, seller_id,
+                 quantity, price, ordered_product_status)
                 VALUES (?, ?, ?, ?, ?, 'Placed')
             """, (order_id, item[0], item[1], item[4], item[5]))
 
@@ -489,133 +494,145 @@ def checkout_basket(basket_id, shopper_id):
 
 
 if __name__ == "__main__":
+    try:
+        shopper_id = input("Enter shopper ID: ").strip()
 
-    shopper_id = input("Enter shopper ID: ")
+        # The shopper id must be a whole number
+        if not shopper_id.isdigit():
+            print("\nThe shopper id must be a number.")
+            raise SystemExit
 
-    shopper = validate_shopper(shopper_id)
+        shopper = validate_shopper(int(shopper_id))
 
-    if shopper:
-        print(f"\nWelcome {shopper[0]}")
-        current_basket = get_current_basket(shopper_id)
+        if shopper:
+            print(f"\nWelcome {shopper[0]}")
+            current_basket = get_current_basket(shopper_id)
 
-        exit_program = False
+            exit_program = False
 
-        while not exit_program:
-            display_menu()
-            choice = input(
-                "\nEnter the number against the menu option you want to choose: ")
+            while not exit_program:
+                display_menu()
+                choice = input(
+                    "\nEnter the number against the menu option you want to choose: ")
 
-            if choice == "1":
-                display_order_history(shopper_id)
+                if choice == "1":
+                    display_order_history(shopper_id)
 
-            elif choice == "2":
-                categories = get_categories()
+                elif choice == "2":
+                    categories = get_categories()
 
-                selected_category = display_options(
-                    categories,
-                    "Product Categories",
-                    "product category"
-                )
-
-                products = get_products(selected_category)
-
-                selected_product = display_options(
-                    products,
-                    "Products",
-                    "product"
-                )
-
-                sellers = get_sellers(selected_product)
-
-                selected_seller = display_options(
-                    sellers,
-                    "Sellers who sell this product",
-                    "seller"
-                )
-
-                quantity = get_quantity(
-                    "\nEnter the quantity of the selected product you want to buy: ")
-
-                # Create a basket only if the shopper has none from today
-                if current_basket is None:
-                    current_basket = create_basket(shopper_id)
-
-                if current_basket is not None and add_item_to_basket(
-                    current_basket,
-                    selected_product,
-                    selected_seller,
-                    quantity
-                ):
-                    print("\nItem added to your basket")
-
-            elif choice == "3":
-                view_basket(current_basket)
-
-            elif choice == "4":
-                items = get_basket_items(current_basket)
-
-                if not items:
-                    print("\nYour basket is empty")
-
-                else:
-                    view_basket(current_basket)
-
-                    # Ask which item to change (skipped if there is only one)
-                    selected_item = select_basket_item(items, "change")
-
-                    new_quantity = get_quantity(
-                        "\nEnter the new quantity of the selected product you want to buy: ")
-
-                    update_basket_item(
-                        current_basket,
-                        selected_item[0],
-                        selected_item[1],
-                        new_quantity
+                    selected_category = display_options(
+                        categories,
+                        "Product Categories",
+                        "product category"
                     )
 
+                    products = get_products(selected_category)
+
+                    selected_product = display_options(
+                        products,
+                        "Products",
+                        "product"
+                    )
+
+                    sellers = get_sellers(selected_product)
+
+                    selected_seller = display_options(
+                        sellers,
+                        "Sellers who sell this product",
+                        "seller"
+                    )
+
+                    quantity = get_quantity(
+                        "\nEnter the quantity of the selected product you want to buy: ")
+
+                    # Create a basket only if the shopper has none from today
+                    if current_basket is None:
+                        current_basket = create_basket(shopper_id)
+
+                    if current_basket is not None and add_item_to_basket(
+                        current_basket,
+                        selected_product,
+                        selected_seller,
+                        quantity
+                    ):
+                        print("\nItem added to your basket")
+
+                elif choice == "3":
                     view_basket(current_basket)
 
-            elif choice == "5":
-                items = get_basket_items(current_basket)
+                elif choice == "4":
+                    items = get_basket_items(current_basket)
 
-                if not items:
-                    print("\nYour basket is empty")
+                    if not items:
+                        print("\nYour basket is empty")
 
-                else:
-                    view_basket(current_basket)
-
-                    # Ask which item to remove (skipped if there is only one)
-                    selected_item = select_basket_item(items, "remove")
-
-                    # The confirmation message depends on whether this is the last item
-                    if len(items) == 1:
-                        prompt = ("\nDo you definitely want to delete this product "
-                                  "and empty your basket (Y/N)? ")
                     else:
-                        prompt = ("\nDo you definitely want to delete this product "
-                                  "from your basket (Y/N)? ")
-
-                    if get_yes_no(prompt) == "Y":
-                        remove_basket_item(
-                            current_basket,
-                            selected_item[0],
-                            selected_item[1]
-                        )
-
-                        # Shows the updated basket, or 'Your basket is empty'
                         view_basket(current_basket)
 
-            elif choice == "6":
-                # Only forget the basket if the order was actually placed
-                if checkout_basket(current_basket, shopper_id):
-                    current_basket = None
+                        # Ask which item to change (skipped if there is only one)
+                        selected_item = select_basket_item(items, "change")
 
-            elif choice == "7":
-                print("\nGoodbye!")
-                exit_program = True
+                        new_quantity = get_quantity(
+                            "\nEnter the new quantity of the selected product you want to buy: ")
 
-            else:
-                print("\nThe option you have entered is invalid, please choose 1 to 7.")
+                        update_basket_item(
+                            current_basket,
+                            selected_item[0],
+                            selected_item[1],
+                            new_quantity
+                        )
 
-    else:
-        print("\nShopper not found.")
+                        view_basket(current_basket)
+
+                elif choice == "5":
+                    items = get_basket_items(current_basket)
+
+                    if not items:
+                        print("\nYour basket is empty")
+
+                    else:
+                        view_basket(current_basket)
+
+                        # Ask which item to remove (skipped if there is only one)
+                        selected_item = select_basket_item(items, "remove")
+
+                        # The confirmation message depends on whether this is the last item
+                        if len(items) == 1:
+                            prompt = ("\nDo you definitely want to delete this product "
+                                      "and empty your basket (Y/N)? ")
+                        else:
+                            prompt = ("\nDo you definitely want to delete this product "
+                                      "from your basket (Y/N)? ")
+
+                        if get_yes_no(prompt) == "Y":
+                            remove_basket_item(
+                                current_basket,
+                                selected_item[0],
+                                selected_item[1]
+                            )
+
+                            # Shows the updated basket, or 'Your basket is empty'
+                            view_basket(current_basket)
+
+                elif choice == "6":
+                    # Only forget the basket if the order was actually placed
+                    if checkout_basket(current_basket, shopper_id):
+                        current_basket = None
+
+                elif choice == "7":
+                    print("\nGoodbye!")
+                    exit_program = True
+
+                else:
+                    print(
+                        "\nThe option you have entered is invalid, please choose 1 to 7.")
+
+        else:
+            print("\nShopper not found.")
+
+    except sqlite3.Error as error:
+        print(f"\nThe program could not access the database: {error}")
+
+    except KeyboardInterrupt:
+        print("\n\nProgram interrupted by the user.")
